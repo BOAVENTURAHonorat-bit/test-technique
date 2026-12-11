@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gestion des contacts</title>
+    <link rel="stylesheet" href="interface.css" />
+    <style>
+      .erreur {
+        color: #c0392b;
+        font-size: 0.85em;
+        display: block;
+        min-height: 1em;
+      }
+      .message {
+        display: none;
+        padding: 8px;
+        margin: 10px 0;
+        background: #f4f4f4;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Gestion des contacts</h1>
+
+      <div id="message" class="message"></div>
+
+      <!-- novalidate : on laisse notre propre validation afficher les messages -->
+      <form id="contactForm" novalidate>
+        <input type="text" id="nom" placeholder="Nom" />
+        <span class="erreur"></span>
+
+        <input type="text" id="prenom" placeholder="Prénom" />
+        <span class="erreur"></span>
+
+        <input type="email" id="email" placeholder="Email" />
+        <span class="erreur"></span>
+
+        <button type="submit" id="submitBtn">Ajouter un contact</button>
+      </form>
+
+      <input type="search" id="search" placeholder="Rechercher un contact..." />
+      <button id="searchBtn">Rechercher</button>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Nom</th>
+            <th>Prénom</th>
+            <th>Email</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="contactList"></tbody>
+      </table>
+    </div>
+
+    <script>
+      const contacts = [
+        { nom: "Agbo", prenom: "Kossi", email: "kossi.agbo@exemple.bj" },
+        { nom: "Dossou", prenom: "Afi", email: "afi.dossou@exemple.bj" },
+        {
+          nom: "Houngbédji",
+          prenom: "Éric",
+          email: "eric.houngbedji@exemple.bj",
+        },
+        { nom: "Saka", prenom: "Mariam", email: "mariam.saka@exemple.bj" },
+        { nom: "Adjovi", prenom: "Rachidatou", email: "r.adjovi@exemple.bj" },
+      ];
+
+      // Index du contact en cours de modification (null = mode ajout)
+      let editIndex = null;
+
+      // afficher la liste de contacts
+      function displayContacts(liste = contacts) {
+        const contactList = document.getElementById("contactList");
+        contactList.innerHTML = "";
+
+        if (contacts.length === 0) {
+          displayMessage("La liste des contacts est vide.");
+          return;
+        }
+        if (liste.length === 0) {
+          displayMessage("Aucun contact ne correspond à votre recherche.");
+          return;
+        }
+        hideMessage();
+
+        liste.forEach((contact) => {
+          const index = contacts.indexOf(contact);
+          const row = document.createElement("tr");
+          row.innerHTML = `
+                    <td>${contact.nom}</td>
+                    <td>${contact.prenom}</td>
+                    <td>${contact.email}</td>
+                    <td>
+                        <button onclick="editContact(${index})">Modifier</button>
+                        <button onclick="deleteContact(${index})">Supprimer</button>
+                    </td>
+                `;
+          contactList.appendChild(row);
+        });
+      }
+
+      // ajouter un contact avec formulaire
+      document
+        .getElementById("contactForm")
+        .addEventListener("submit", function (event) {
+          event.preventDefault();
+
+          if (!validateForm()) return;
+
+          const nom = document.getElementById("nom").value.trim();
+          const prenom = document.getElementById("prenom").value.trim();
+          const email = document.getElementById("email").value.trim();
+
+          if (editIndex === null) {
+            contacts.push({ nom, prenom, email });
+          } else {
+            contacts[editIndex] = { nom, prenom, email };
+            editIndex = null;
+            document.getElementById("submitBtn").textContent =
+              "Ajouter un contact";
+          }
+
+          this.reset();
+          displayContacts();
+        });
+
+      // modifier un contact existant
+      function editContact(index) {
+        const contact = contacts[index];
+        document.getElementById("nom").value = contact.nom;
+        document.getElementById("prenom").value = contact.prenom;
+        document.getElementById("email").value = contact.email;
+
+        editIndex = index;
+        document.getElementById("submitBtn").textContent =
+          "Enregistrer la modification";
+      }
+
+      // Supprimer après confirmation
+      function deleteContact(index) {
+        if (confirm("Êtes-vous sûr de vouloir supprimer ce contact ?")) {
+          contacts.splice(index, 1);
+          if (editIndex === index) {
+            editIndex = null;
+            document.getElementById("contactForm").reset();
+            document.getElementById("submitBtn").textContent =
+              "Ajouter un contact";
+          }
+          displayContacts();
+        }
+      }
+
+      // Rechercher par nom, prénom ou email avec la fonction de l'exercise 2
+      function rechercher() {
+        const terme = document
+          .getElementById("search")
+          .value.toLowerCase()
+          .trim();
+        const resultats = contacts.filter(
+          (c) =>
+            c.nom.toLowerCase().includes(terme) ||
+            c.prenom.toLowerCase().includes(terme) ||
+            c.email.toLowerCase().includes(terme),
+        );
+        displayContacts(resultats);
+      }
+      document
+        .getElementById("searchBtn")
+        .addEventListener("click", rechercher);
+      document.getElementById("search").addEventListener("input", rechercher);
+
+      // Vérifier les champs et afficher l'erreur à côté du champ concerné
+      function setErreur(id, texte) {
+        document.getElementById(id).nextElementSibling.textContent = texte;
+      }
+
+      function validateForm() {
+        const nom = document.getElementById("nom").value.trim();
+        const prenom = document.getElementById("prenom").value.trim();
+        const email = document.getElementById("email").value.trim();
+        let isValid = true;
+
+        setErreur("nom", nom ? "" : "Le nom est requis.");
+        setErreur("prenom", prenom ? "" : "Le prénom est requis.");
+        if (!nom || !prenom) isValid = false;
+
+        if (!email) {
+          setErreur("email", "L'email est requis.");
+          isValid = false;
+        } else if (!/^\S+@\S+\.\S+$/.test(email)) {
+          setErreur("email", "L'email n'est pas valide.");
+          isValid = false;
+        } else {
+          setErreur("email", "");
+        }
+
+        return isValid;
+      }
+
+      // Messages (liste vide / aucun résultat)
+      function displayMessage(message) {
+        const messageDiv = document.getElementById("message");
+        messageDiv.textContent = message;
+        messageDiv.style.display = "block";
+      }
+      function hideMessage() {
+        document.getElementById("message").style.display = "none";
+      }
+
+      
+      displayContacts();
+      //Quand on recharges la page, toutes les modifications disparaissent.
+      //  Les contacts ajoutés, modifiés ou supprimés sont perdus, et la liste revient aux 5 contacts de départ.
+      // Le tableau contacts est une simple variable JavaScript, qui n'existe qu'en mémoire tant que la page est ouverte.
+      // Au rechargement, le navigateur exécute de nouveau le script depuis le début et recrée le tableau avec les valeurs écrites dans le code.
+    
+                // Récupérer les contacts depuis l'API
+                //envoyer une requête GET à l'API pour récupérer les contacts et les ajouter au tableau contacts. Ensuite, on appelle displayContacts() pour afficher la liste mise à jour.
+        fetch("https://jsonplaceholder.typicode.com/users")
+            .then(response => response.json())
+            .then(users => {
+                users.forEach(user => {
+                    const morceaux = user.name.split(" ");
+                    const prenom = morceaux[0];
+                    const nom = morceaux.slice(1).join(" ");
+
+                    contacts.push({ nom: nom, prenom: prenom, email: user.email });
+                });
+
+                displayContacts();
+            })
+            .catch(error => {
+                console.log("Erreur :", error);
+                displayMessage("Impossible de charger les contacts.");
+                displayContacts();
+            });
+
+             displayMessage("Chargement des contacts...");
+
+        // Récupérer les contacts depuis l'API
+       
+    
+    </script>
+    //
+  </body>
+</html>
